@@ -326,10 +326,9 @@
       }
     });
 
-    // Fine-grain Voxel 3D Lily Bouquet
     let scene, camera, renderer, bouquetGroup;
     let threeInitialized = false;
-    const VOXEL = 0.085; // Much smaller cubes for crisp voxel bouquet detail
+    const VOXEL = 0.08;
 
     function snap(v) {
       return Math.round(v / VOXEL) * VOXEL;
@@ -346,99 +345,111 @@
         voxels.set(key, { x: sx, y: sy, z: sz, color: new THREE.Color(hex) });
       }
 
-      // 1. Bundled green stems at the bottom & inside the bouquet core
-      for (let y = -4.9; y <= 0.4; y += VOXEL) {
-        const spread = y > -1.8 ? ((y + 1.8) / 2.2) * 0.45 : 0;
-        const bundleR = 0.28 + spread;
-        for (let dx = -bundleR; dx <= bundleR; dx += VOXEL) {
-          for (let dz = -bundleR; dz <= bundleR; dz += VOXEL) {
+      // 1. Solid green foliage & flower core inside the dome so there are never dark gaps
+      for (let y = -0.5; y <= 1.55; y += VOXEL) {
+        const normY = (y + 0.5) / 2.05;
+        const domeR = Math.sqrt(Math.max(0, 1 - Math.pow(normY * 1.45 - 0.52, 2))) * 1.75;
+        for (let dx = -domeR; dx <= domeR; dx += VOXEL) {
+          for (let dz = -domeR; dz <= domeR; dz += VOXEL) {
             const dist = Math.hypot(dx, dz);
-            if (dist <= bundleR && (y < -1.6 || dist > bundleR * 0.45)) {
-              const shade = (Math.round(dx / VOXEL) + Math.round(dz / VOXEL)) % 2 === 0
-                ? '#489c54'
-                : '#2f783b';
-              putVoxel(dx, y, dz, shade);
+            if (dist <= domeR) {
+              // Deep emerald/forest green inner core & foliage backing
+              const isLeafTone = (Math.round(dx / VOXEL) + Math.round(dz / VOXEL) + Math.round(y / VOXEL)) % 3 === 0;
+              putVoxel(dx, y, dz, isLeafTone ? '#3b8c4a' : '#256630');
             }
           }
         }
       }
 
-      // 2. Dense inner foliage cushion & lanceolate lily leaves tucked between flowers
-      for (let i = 0; i < 18; i++) {
-        const yaw = (i / 18) * Math.PI * 2 + (i % 3) * 0.2;
-        const tier = i % 3;
-        const baseY = -0.35 + tier * 0.48;
-        const leafLen = 1.65 - tier * 0.2;
-        const pitch = 0.35 + tier * 0.22;
+      // 2. Bundled green stems below the bouquet
+      for (let y = -4.95; y <= -0.35; y += VOXEL) {
+        const t = (y + 4.95) / 4.6;
+        const bundleR = 0.26 + t * 0.24;
+        for (let dx = -bundleR; dx <= bundleR; dx += VOXEL) {
+          for (let dz = -bundleR; dz <= bundleR; dz += VOXEL) {
+            if (Math.hypot(dx, dz) <= bundleR) {
+              const col = (Math.round(dx / VOXEL) + Math.round(dz / VOXEL)) % 2 === 0
+                ? '#4ca358'
+                : '#2d7539';
+              putVoxel(dx, y, dz, col);
+            }
+          }
+        }
+      }
 
-        for (let d = 0.2; d <= leafLen; d += VOXEL) {
+      // 3. Overlapping green lily leaves around the perimeter of the dome
+      for (let i = 0; i < 24; i++) {
+        const yaw = (i / 24) * Math.PI * 2;
+        const tier = i % 3;
+        const baseY = -0.15 + tier * 0.36;
+        const leafLen = 1.65 - tier * 0.15;
+        const pitch = 0.38 + tier * 0.22;
+
+        for (let d = 0.15; d <= leafLen; d += VOXEL) {
           const u = d / leafLen;
-          const halfW = Math.sin(u * Math.PI) * 0.36;
-          const archY = baseY + Math.sin(u * Math.PI * 0.72) * (0.75 - tier * 0.12) - u * 0.2;
+          const halfW = Math.sin(u * Math.PI) * 0.42;
+          const archY = baseY + Math.sin(u * Math.PI * 0.72) * 0.65 - u * 0.18;
           const rOut = Math.cos(pitch) * d;
 
           for (let w = -halfW; w <= halfW; w += VOXEL) {
             const lx = Math.cos(yaw) * rOut - Math.sin(yaw) * w;
             const lz = Math.sin(yaw) * rOut + Math.cos(yaw) * w;
-            const col = Math.abs(w) < VOXEL ? '#62bd6e' : (u > 0.65 ? '#469e52' : '#296b34');
-            putVoxel(lx, archY, lz, col);
+            putVoxel(lx, archY, lz, Math.abs(w) < VOXEL * 1.2 ? '#58b565' : '#327d3f');
           }
         }
       }
 
-      // 3. Pleated pastel-pink wrapping paper cone
-      for (let y = -4.05; y <= -0.35; y += VOXEL) {
-        const t = (y + 4.05) / 3.7; // 0 at bottom tie, 1 at top collar
-        const baseR = 0.36 + Math.pow(t, 0.94) * 2.25;
-        // Higher back collar than front collar like a real florist bouquet wrap
-        const circSteps = Math.max(48, Math.floor((baseR * 2 * Math.PI) / (VOXEL * 0.85)));
+      // 4. Pleated pastel-pink paper cone wrapper (tucked tightly up to y = -0.25)
+      for (let y = -4.05; y <= -0.25; y += VOXEL) {
+        const t = (y + 4.05) / 3.8;
+        const baseR = 0.34 + Math.pow(t, 0.92) * 2.28;
+        const circSteps = Math.max(56, Math.floor((baseR * 2 * Math.PI) / (VOXEL * 0.72)));
 
         for (let i = 0; i < circSteps; i++) {
           const a = (i / circSteps) * Math.PI * 2;
-          const backLift = Math.max(0, -Math.sin(a)) * 0.42;
-          if (y > -0.62 + backLift) continue;
+          const backLift = Math.max(0, -Math.sin(a)) * 0.35;
+          if (y > -0.5 + backLift) continue;
 
-          // Crisscross woven/pleated paper texture
-          const pleat = Math.sin(a * 14 + t * 5) * 0.055;
+          const pleat = Math.sin(a * 16 + t * 5) * 0.05;
           const r = baseR + pleat;
           const px = Math.cos(a) * r;
           const pz = Math.sin(a) * r;
 
-          const checker = (i + Math.round(y / VOXEL)) % 2 === 0;
-          const paperCol = t > 0.94
-            ? '#ffe3ec'
-            : (checker ? '#f5bfd1' : '#e4a6bc');
-          putVoxel(px, y, pz, paperCol);
+          // Fill thickness slightly inward so wrapper never looks hollow
+          for (const inward of [0, VOXEL * 0.8]) {
+            const ir = Math.max(0.1, r - inward);
+            const checker = (i + Math.round(y / VOXEL)) % 2 === 0;
+            const paperCol = t > 0.94
+              ? '#ffe4ed'
+              : (checker ? '#f5bfd1' : '#e3a3b9');
+            putVoxel(Math.cos(a) * ir, y, Math.sin(a) * ir, paperCol);
+          }
         }
       }
 
-      // 4. Deep rose ribbon wrap & bow around the neck
+      // 5. Deep rose ribbon band & bow around the neck
       for (let y = -3.88; y <= -3.38; y += VOXEL) {
-        const t = (y + 4.05) / 3.7;
-        const r = 0.36 + Math.pow(t, 0.94) * 2.25 + 0.07;
-        const steps = 64;
-        for (let i = 0; i < steps; i++) {
-          const a = (i / steps) * Math.PI * 2;
+        const t = (y + 4.05) / 3.8;
+        const r = 0.34 + Math.pow(t, 0.92) * 2.28 + 0.06;
+        for (let i = 0; i < 72; i++) {
+          const a = (i / 72) * Math.PI * 2;
           putVoxel(Math.cos(a) * r, y, Math.sin(a) * r, '#df3f73');
         }
       }
 
-      // Ribbon knot & two bow loops + tails on the front (+Z)
       for (let dx = -0.18; dx <= 0.18; dx += VOXEL) {
         for (let dy = -3.76; dy <= -3.48; dy += VOXEL) {
           putVoxel(dx, dy, 0.62, '#f25c8c');
         }
       }
       for (const side of [-1, 1]) {
-        // Bow loops
-        for (let u = 0; u <= 1; u += 0.06) {
+        for (let u = 0; u <= 1; u += 0.05) {
           const loopX = side * (0.18 + Math.sin(u * Math.PI) * 0.62);
           const loopY = -3.62 + Math.sin(u * Math.PI * 2) * 0.22;
           const loopZ = 0.60 + Math.sin(u * Math.PI) * 0.18;
           putVoxel(loopX, loopY, loopZ, '#ea4b7e');
           putVoxel(loopX, loopY + VOXEL, loopZ, '#ff739f');
         }
-        // Hanging ribbon tails
         for (let d = 0; d <= 0.85; d += VOXEL) {
           const tailX = side * (0.14 + d * 0.42);
           const tailY = -3.72 - d;
@@ -447,7 +458,7 @@
         }
       }
 
-      // 5. Detailed 6-petal 3D Voxel Lilies
+      // 6. Dense 6-petal 3D Voxel Lilies with thick overlapping petals
       function addVoxelLily(cx, cy, cz, yaw, pitch, roll, len, baseCol, midCol, tipCol) {
         const rotMat = new THREE.Matrix4().makeRotationFromEuler(
           new THREE.Euler(pitch, yaw, roll, 'YXZ')
@@ -456,18 +467,17 @@
         for (let p = 0; p < 6; p++) {
           const isInner = p % 2 === 1;
           const pAngle = (p * Math.PI) / 3 + (isInner ? 0.14 : 0);
-          const pLen = isInner ? len * 0.92 : len;
-          const stepCount = Math.max(12, Math.round(pLen / (VOXEL * 0.85)));
+          const pLen = isInner ? len * 0.94 : len;
+          const stepCount = Math.max(14, Math.round(pLen / (VOXEL * 0.72)));
 
           for (let s = 0; s <= stepCount; s++) {
-            const u = s / stepCount; // 0 = throat, 1 = pointed tip
-            const widthProfile = Math.sin(Math.pow(u, 0.68) * Math.PI) * (pLen * 0.34);
-            // Trumpet throat opening outward then graceful lily curl-back at tips
-            const radial = Math.sin(u * Math.PI * 0.64) * pLen;
-            const cupY = Math.sin(u * Math.PI * 0.82) * (pLen * 0.46)
-              - Math.pow(Math.max(0, u - 0.56), 1.85) * (pLen * 0.58);
+            const u = s / stepCount;
+            const widthProfile = Math.sin(Math.pow(u, 0.65) * Math.PI) * (pLen * 0.42);
+            const radial = Math.sin(u * Math.PI * 0.62) * pLen;
+            const cupY = Math.sin(u * Math.PI * 0.8) * (pLen * 0.44)
+              - Math.pow(Math.max(0, u - 0.56), 1.8) * (pLen * 0.55);
 
-            for (let w = -widthProfile; w <= widthProfile; w += VOXEL) {
+            for (let w = -widthProfile; w <= widthProfile; w += VOXEL * 0.85) {
               const midribLift = (1 - Math.abs(w) / Math.max(VOXEL, widthProfile)) * 0.06;
               const localX = Math.cos(pAngle) * radial - Math.sin(pAngle) * w;
               const localZ = Math.sin(pAngle) * radial + Math.cos(pAngle) * w;
@@ -475,19 +485,21 @@
 
               const vec = new THREE.Vector3(localX, localY, localZ).applyMatrix4(rotMat);
               let col = midCol;
-              if (u < 0.32) col = baseCol;
-              else if (u > 0.68) col = tipCol;
+              if (u < 0.34) col = baseCol;
+              else if (u > 0.66) col = tipCol;
 
               putVoxel(cx + vec.x, cy + vec.y, cz + vec.z, col);
+              // Second backing layer on petal so there are zero see-through holes
+              putVoxel(cx + vec.x, cy + vec.y - VOXEL * 0.7, cz + vec.z, midCol);
             }
           }
 
-          // Lily stamens + golden-orange pollen anthers
+          // Golden stamen & anther tip
           const sAngle = pAngle + Math.PI / 6;
           for (let st = 1; st <= 5; st++) {
             const su = st / 5;
-            const sr = su * pLen * 0.38;
-            const sy = su * pLen * 0.38;
+            const sr = su * pLen * 0.36;
+            const sy = su * pLen * 0.36;
             const sVec = new THREE.Vector3(
               Math.cos(sAngle) * sr,
               sy,
@@ -498,16 +510,15 @@
         }
       }
 
-      // 6. Unopened lily buds peeking above the top of the dome
       function addLilyBud(cx, cy, cz, tiltX, tiltZ, colA, colB) {
         const rotMat = new THREE.Matrix4().makeRotationFromEuler(
           new THREE.Euler(tiltX, 0, tiltZ, 'XYZ')
         );
-        for (let h = 0; h <= 0.72; h += VOXEL) {
+        for (let h = 0; h <= 0.72; h += VOXEL * 0.85) {
           const u = h / 0.72;
-          const r = Math.sin(Math.pow(u, 0.75) * Math.PI) * 0.22;
-          for (let dx = -r; dx <= r; dx += VOXEL) {
-            for (let dz = -r; dz <= r; dz += VOXEL) {
+          const r = Math.sin(Math.pow(u, 0.75) * Math.PI) * 0.24;
+          for (let dx = -r; dx <= r; dx += VOXEL * 0.85) {
+            for (let dz = -r; dz <= r; dz += VOXEL * 0.85) {
               if (Math.hypot(dx, dz) <= r + 0.02) {
                 const v = new THREE.Vector3(dx, h, dz).applyMatrix4(rotMat);
                 const col = u < 0.28 ? '#4aa356' : (u > 0.65 ? colB : colA);
@@ -518,35 +529,50 @@
         }
       }
 
-      // Color themes matching white, blush-pink, and deep rose lilies
       const themes = [
         { base: '#fff7fa', mid: '#ffd6e5', tip: '#f48fb1' }, // Soft pink lily
-        { base: '#fef9c3', mid: '#ffffff', tip: '#fce7f3' }, // White lily with warm throat
+        { base: '#fef9c3', mid: '#ffffff', tip: '#fce7f3' }, // White lily
         { base: '#ffd1e0', mid: '#e84a7f', tip: '#be185d' }, // Deep rose lily
         { base: '#fff1f5', mid: '#fbcfe8', tip: '#f472b6' }  // Pastel blush lily
       ];
 
-      // Build a full 3D hemisphere bouquet of 14 overlapping lilies facing outward
+      // 28 overlapping lilies packed across 4 tiers so there are no gaps from any angle
       const bouquetBlooms = [
-        // Crown / Top tier
-        { x: 0.0,   y: 1.72, z: 0.0,   yaw: 0.2,  pitch: 0.08, roll: 0.0,  len: 1.05, t: 0 },
-        { x: -0.78, y: 1.48, z: 0.58,  yaw: 0.7,  pitch: 0.42, roll: -0.2, len: 1.0,  t: 1 },
-        { x: 0.80,  y: 1.45, z: 0.55,  yaw: -0.7, pitch: 0.42, roll: 0.2,  len: 1.0,  t: 2 },
-        { x: 0.0,   y: 1.46, z: -0.85, yaw: 3.14, pitch: 0.44, roll: 0.0,  len: 1.0,  t: 3 },
+        // Tier 1: Top crown (4 lilies)
+        { x: 0.0,   y: 1.66, z: 0.0,   yaw: 0.2,  pitch: 0.12, roll: 0.0,  len: 1.05, t: 0 },
+        { x: -0.68, y: 1.48, z: 0.45,  yaw: 0.7,  pitch: 0.38, roll: -0.2, len: 1.0,  t: 1 },
+        { x: 0.68,  y: 1.46, z: 0.45,  yaw: -0.7, pitch: 0.38, roll: 0.2,  len: 1.0,  t: 2 },
+        { x: 0.0,   y: 1.48, z: -0.68, yaw: 3.14, pitch: 0.40, roll: 0.0,  len: 1.0,  t: 3 },
 
-        // Middle ring (6 lilies around the dome)
-        { x: -1.42, y: 0.82, z: 0.25,  yaw: 1.35, pitch: 0.72, roll: -0.1, len: 1.02, t: 2 },
-        { x: -0.82, y: 0.78, z: 1.25,  yaw: 0.55, pitch: 0.74, roll: -0.15,len: 1.04, t: 1 },
-        { x: 0.85,  y: 0.76, z: 1.22,  yaw: -0.55,pitch: 0.74, roll: 0.15, len: 1.04, t: 0 },
-        { x: 1.42,  y: 0.80, z: 0.22,  yaw: -1.35,pitch: 0.72, roll: 0.1,  len: 1.02, t: 3 },
-        { x: -0.95, y: 0.84, z: -1.15, yaw: 2.45, pitch: 0.72, roll: 0.1,  len: 0.98, t: 0 },
-        { x: 0.95,  y: 0.84, z: -1.15, yaw: -2.45,pitch: 0.72, roll: -0.1, len: 0.98, t: 1 },
+        // Tier 2: Upper-mid ring (8 lilies)
+        { x: -1.15, y: 1.12, z: 0.0,   yaw: 1.57, pitch: 0.56, roll: 0.0,  len: 1.02, t: 2 },
+        { x: -0.82, y: 1.12, z: 0.82,  yaw: 0.78, pitch: 0.58, roll: -0.1, len: 1.02, t: 1 },
+        { x: 0.0,   y: 1.14, z: 1.15,  yaw: 0.0,  pitch: 0.58, roll: 0.0,  len: 1.04, t: 0 },
+        { x: 0.82,  y: 1.12, z: 0.82,  yaw: -0.78,pitch: 0.58, roll: 0.1,  len: 1.02, t: 3 },
+        { x: 1.15,  y: 1.12, z: 0.0,   yaw: -1.57,pitch: 0.56, roll: 0.0,  len: 1.02, t: 1 },
+        { x: 0.82,  y: 1.12, z: -0.82, yaw: -2.35,pitch: 0.58, roll: -0.1, len: 1.02, t: 2 },
+        { x: 0.0,   y: 1.14, z: -1.15, yaw: 3.14, pitch: 0.58, roll: 0.0,  len: 1.02, t: 0 },
+        { x: -0.82, y: 1.12, z: -0.82, yaw: 2.35, pitch: 0.58, roll: 0.1,  len: 1.02, t: 3 },
 
-        // Lower collar ring resting just above the pink wrapper
-        { x: -1.55, y: 0.12, z: 0.95,  yaw: 0.95, pitch: 0.98, roll: -0.1, len: 0.95, t: 1 },
-        { x: 0.0,   y: 0.15, z: 1.68,  yaw: 0.0,  pitch: 0.96, roll: 0.0,  len: 1.02, t: 2 },
-        { x: 1.55,  y: 0.12, z: 0.95,  yaw: -0.95,pitch: 0.98, roll: 0.1,  len: 0.95, t: 1 },
-        { x: 0.0,   y: 0.18, z: -1.65, yaw: 3.14, pitch: 0.95, roll: 0.0,  len: 0.96, t: 2 }
+        // Tier 3: Lower-mid ring (8 lilies)
+        { x: -1.42, y: 0.58, z: 0.45,  yaw: 1.25, pitch: 0.82, roll: -0.1, len: 1.02, t: 1 },
+        { x: -0.95, y: 0.56, z: 1.15,  yaw: 0.65, pitch: 0.84, roll: -0.1, len: 1.04, t: 2 },
+        { x: 0.0,   y: 0.58, z: 1.45,  yaw: 0.0,  pitch: 0.84, roll: 0.0,  len: 1.05, t: 3 },
+        { x: 0.95,  y: 0.56, z: 1.15,  yaw: -0.65,pitch: 0.84, roll: 0.1,  len: 1.04, t: 0 },
+        { x: 1.42,  y: 0.58, z: 0.45,  yaw: -1.25,pitch: 0.82, roll: 0.1,  len: 1.02, t: 1 },
+        { x: 1.25,  y: 0.60, z: -0.78, yaw: -2.15,pitch: 0.82, roll: -0.1, len: 1.0,  t: 2 },
+        { x: 0.0,   y: 0.60, z: -1.42, yaw: 3.14, pitch: 0.82, roll: 0.0,  len: 1.0,  t: 3 },
+        { x: -1.25, y: 0.60, z: -0.78, yaw: 2.15, pitch: 0.82, roll: 0.1,  len: 1.0,  t: 0 },
+
+        // Tier 4: Collar ring overlapping the wrapper edge (8 lilies)
+        { x: -1.52, y: 0.08, z: 0.72,  yaw: 1.1,  pitch: 1.02, roll: -0.1, len: 0.98, t: 2 },
+        { x: -0.78, y: 0.08, z: 1.45,  yaw: 0.48, pitch: 1.02, roll: -0.1, len: 1.0,  t: 1 },
+        { x: 0.0,   y: 0.10, z: 1.62,  yaw: 0.0,  pitch: 1.0,  roll: 0.0,  len: 1.02, t: 0 },
+        { x: 0.78,  y: 0.08, z: 1.45,  yaw: -0.48,pitch: 1.02, roll: 0.1,  len: 1.0,  t: 3 },
+        { x: 1.52,  y: 0.08, z: 0.72,  yaw: -1.1, pitch: 1.02, roll: 0.1,  len: 0.98, t: 2 },
+        { x: 1.35,  y: 0.10, z: -0.85, yaw: -2.15,pitch: 1.0,  roll: -0.1, len: 0.98, t: 1 },
+        { x: 0.0,   y: 0.10, z: -1.58, yaw: 3.14, pitch: 1.0,  roll: 0.0,  len: 0.98, t: 2 },
+        { x: -1.35, y: 0.10, z: -0.85, yaw: 2.15, pitch: 1.0,  roll: 0.1,  len: 0.98, t: 0 }
       ];
 
       bouquetBlooms.forEach((b) => {
@@ -554,13 +580,13 @@
         addVoxelLily(b.x, b.y, b.z, b.yaw, b.pitch, b.roll, b.len, th.base, th.mid, th.tip);
       });
 
-      // Top lily buds like the reference bouquet
-      addLilyBud(-0.55, 1.88, -0.15, -0.08, 0.16, '#f9a8d4', '#ec4899');
-      addLilyBud(0.05,  2.02, 0.08,  0.05, -0.04, '#fbcfe8', '#f472b6');
-      addLilyBud(0.62,  1.86, -0.12, -0.06, -0.18, '#f9a8d4', '#db2777');
+      // Top lily buds
+      addLilyBud(-0.55, 1.86, -0.15, -0.08, 0.16, '#f9a8d4', '#ec4899');
+      addLilyBud(0.05,  2.00, 0.08,  0.05, -0.04, '#fbcfe8', '#f472b6');
+      addLilyBud(0.62,  1.84, -0.12, -0.06, -0.18, '#f9a8d4', '#db2777');
 
       const list = Array.from(voxels.values());
-      const geo = new THREE.BoxGeometry(VOXEL * 0.96, VOXEL * 0.96, VOXEL * 0.96);
+      const geo = new THREE.BoxGeometry(VOXEL * 0.98, VOXEL * 0.98, VOXEL * 0.98);
       const mat = new THREE.MeshStandardMaterial({
         roughness: 0.58,
         metalness: 0.04
