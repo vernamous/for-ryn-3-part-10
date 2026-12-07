@@ -1,126 +1,187 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ryn, My Valentine</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>3D Spinning Bouquet for Ryn</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070d25;font-family:Georgia,serif}#ask{height:100%;display:grid;place-items:center;padding:20px;background:linear-gradient(145deg,#fff8f3,#f6e6eb,#eaf1e8)}.card{width:min(420px,100%);padding:25px 20px;text-align:center;background:#fffffff5;border-radius:25px;box-shadow:0 15px 40px #65405025}.photo{height:190px;border:2px dashed #d99caf;border-radius:16px;display:grid;place-items:center;overflow:hidden;color:#a13e5f}.photo img{display:none;width:100%;height:100%;object-fit:cover}.upload{display:block;margin:12px;color:#a13e5f;font-weight:bold}input{display:none}h1{font-size:clamp(1.5rem,7vw,2rem);margin:15px 0 8px}.buttons{display:flex;justify-content:center;gap:16px;margin:25px}button{border:0;border-radius:30px;padding:14px 28px;font-weight:bold;font-size:16px;cursor:pointer;touch-action:manipulation;transition:.2s}#yes{background:#c84970;color:white}#no{background:#eadde3;color:#74364d}.status{height:22px;color:#a13e5f;font-weight:bold}#celebrate{display:none;position:fixed;inset:0;color:white;text-align:center;place-items:end center;padding:22px}canvas{position:absolute;inset:0;width:100%;height:100%}.caption{position:relative;max-width:600px;text-shadow:0 2px 12px #000}.caption h2{color:#ffa5b5}.caption p{color:#ffd5dc}.caption small{color:#aaa8bd}
+  body, html {
+    margin: 0; padding: 0; overflow: hidden;
+    height: 100vh; background: #08070b;
+    color: #fff; font-family: serif;
+    display: flex; flex-direction: column;
+  }
+  #canvas-container {
+    flex-grow: 1;
+    display: block;
+    position: relative;
+  }
+  #caption {
+    padding: 12px 24px; 
+    max-width: 600px; 
+    text-align: center; 
+    margin: 0 auto 24px auto;
+    font-size: 1.1rem;
+    color: #ff97ab;
+    text-shadow: 0 0 8px #420021;
+  }
+  #caption small {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: #c6bacd;
+  }
 </style>
 </head>
 <body>
-<section id="ask">
-<div class="card">
-<div class="photo"><span id="hint">Add a picture of us</span><img id="preview"></div>
-<label class="upload">Choose a picture<input id="file" type="file" accept="image/*"></label>
-<h1>Ryn, would you be my Valentine?</h1>
-<p>Fashionably late, but still very much meant.</p>
-<div class="buttons"><button id="yes">Yes</button><button id="no">No</button></div>
-<div class="status" id="status"></div>
-</div>
-</section>
 
-<section id="celebrate">
-<canvas id="canvas"></canvas>
-<div class="caption">
-<h2>Ryn, officially my Valentine!</h2>
-<p>If I had a single flower for every time I think about you, I could walk forever in my garden.</p>
-<small>this is what happens when I hyperfixate/get bored lmao</small>
+<div id="canvas-container"></div>
+
+<div id="caption">
+  <h2>Ryn, officially my Valentine!</h2>
+  <p>If I had a single flower for every time I think about you, I could walk forever in my garden.</p>
+  <small>this is what happens when I hyperfixate/get bored lmao</small>
 </div>
-</section>
 
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 
-const $=id=>document.getElementById(id);
-$("file").onchange=()=>{let f=$("file").files[0];if(f){$("preview").src=URL.createObjectURL(f);$("preview").style.display="block";$("hint").style.display="none"}};
+  const container = document.getElementById('canvas-container');
 
-let yesScale=1,noScale=1,n=0;
-const messages=["Yes just got bigger.","Are you sure?","No is getting smaller.","Just tap Yes, Ryn."];
+  // Scene setup
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x08070b);
 
-$("no").onclick=()=>{
- yesScale=Math.min(yesScale+.18,2.3);
- noScale=Math.max(noScale-.14,.25);
- $("yes").style.transform=`scale(${yesScale})`;
- $("no").style.transform=`scale(${noScale})`;
- $("status").textContent=messages[Math.min(n++,3)];
-};
+  // Camera
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 50);
+  camera.position.set(0, 0, 12);
 
-$("yes").onclick=()=>{
- $("ask").style.display="none";
- $("celebrate").style.display="grid";
- start();
-};
+  // Renderer
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  container.appendChild(renderer.domElement);
 
-function start(){
- const scene=new THREE.Scene();
- scene.background=new THREE.Color(0x070d25);
+  // Lights
+  const ambientLight = new THREE.AmbientLight(0xffffff, 1.1);
+  scene.add(ambientLight);
 
- const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
- camera.position.set(0,0,11);
+  const directionalLight1 = new THREE.DirectionalLight(0xffe6f0, 1.1);
+  directionalLight1.position.set(5, 8, 5);
+  scene.add(directionalLight1);
 
- const renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));
- renderer.setSize(innerWidth,innerHeight);
- $("canvas").replaceWith(renderer.domElement);
- renderer.domElement.style.position="absolute";
- renderer.domElement.style.inset="0";
+  const directionalLight2 = new THREE.DirectionalLight(0xff99b3, 0.7);
+  directionalLight2.position.set(-5, -3, -6);
+  scene.add(directionalLight2);
 
- scene.add(new THREE.AmbientLight(0xffffff,1.5));
- const light=new THREE.DirectionalLight(0xffe9d0,2);
- light.position.set(3,5,8);scene.add(light);
+  // Group to hold bouquet
+  const bouquet = new THREE.Group();
+  scene.add(bouquet);
 
- const wreath=new THREE.Group();
- scene.add(wreath);
+  // Helper: Create a single 6-petal flower mesh
+  function createFlower(petalLength = 1.5, petalWidth = 0.5) {
+    const petalShape = new THREE.Shape();
+    petalShape.moveTo(0, 0);
+    petalShape.bezierCurveTo(petalWidth * 0.3, petalLength * 0.4, petalWidth * 0.4, petalLength * 0.8, 0, petalLength);
+    petalShape.bezierCurveTo(-petalWidth * 0.4, petalLength * 0.8, -petalWidth * 0.3, petalLength * 0.4, 0, 0);
 
- const petalGeo=new THREE.SphereGeometry(1,12,8);
- const centerGeo=new THREE.SphereGeometry(.23,12,8);
- const stemMat=new THREE.MeshStandardMaterial({color:0x4d9859});
- const colors=[0xffd8e1,0xfff3d2,0xffc7d5];
+    const extrudeSettings = {
+      depth: 0.1,
+      bevelEnabled: true,
+      bevelThickness: 0.06,
+      bevelSize: 0.03,
+      bevelSegments: 2
+    };
 
- function flower(angle){
-  const g=new THREE.Group(),r=3.25;
-  g.position.set(Math.cos(angle)*r,Math.sin(angle)*r,0);
-  g.rotation.z=angle+Math.PI/2;
-  for(let i=0;i<5;i++){
-   const a=i*Math.PI*2/5;
-   const m=new THREE.MeshStandardMaterial({color:colors[(i+Math.round(angle*4))%3]});
-   const p=new THREE.Mesh(petalGeo,m);
-   p.scale.set(.38,.68,.16);
-   p.position.set(Math.cos(a)*.48,Math.sin(a)*.48,.05);
-   p.rotation.z=a;
-   g.add(p);
+    const petalGeo = new THREE.ExtrudeGeometry(petalShape, extrudeSettings);
+
+    // Material - blush pink with slight gloss
+    const petalMat = new THREE.MeshStandardMaterial({
+      color: 0xffc9d1,
+      roughness: 0.45,
+      metalness: 0.1,
+      side: THREE.DoubleSide
+    });
+
+    const flower = new THREE.Group();
+
+    // Add 6 petals rotated around Y-axis
+    for (let i = 0; i < 6; i++) {
+      const petalMesh = new THREE.Mesh(petalGeo, petalMat);
+      petalMesh.rotation.x = -Math.PI / 2; // Rotate flat (XZ plane)
+      petalMesh.rotation.z = (Math.PI / 3) * i;
+      petalMesh.position.z = 0.08; // so petals slightly above center
+      flower.add(petalMesh);
+    }
+
+    // Center sphere (golden)
+    const centerGeo = new THREE.SphereGeometry(0.24, 24, 16);
+    const centerMat = new THREE.MeshStandardMaterial({
+      color: 0xf2b62e,
+      roughness: 0.25,
+      metalness: 0.85
+    });
+    const centerMesh = new THREE.Mesh(centerGeo, centerMat);
+    centerMesh.position.set(0, 0, 0.1);
+    flower.add(centerMesh);
+
+    return flower;
   }
-  const c=new THREE.Mesh(centerGeo,new THREE.MeshStandardMaterial({color:0xf2bb45}));
-  c.position.z=.22;g.add(c);wreath.add(g);
 
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,2.7,8),stemMat);
-  stem.position.set(Math.cos(angle)*1.9,Math.sin(angle)*1.9,0);
-  stem.rotation.z=angle-Math.PI/2;
-  wreath.add(stem);
- }
+  // Create stems for flowers: slender green rods
+  function createStem(length = 2.4) {
+    const stemGeo = new THREE.CylinderGeometry(0.05, 0.08, length, 10);
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f7c47, roughness: 0.6, metalness: 0.08 });
+    const stem = new THREE.Mesh(stemGeo, stemMat);
 
- for(let i=0;i<24;i++)flower(i*Math.PI*2/24);
+    stem.position.y = -length / 2;
+    return stem;
+  }
 
- const base=new THREE.Mesh(new THREE.ConeGeometry(.65,.8,3),new THREE.MeshStandardMaterial({color:0x4d9859}));
- base.position.set(0,-3.35,0);base.rotation.z=Math.PI;wreath.add(base);
+  // Arrange multiple flowers in a bouquet cluster: roughly hexagonal pattern
+  const spacing = 2.2;
+  const rows = 3;
+  const cols = 4;
+  const bouquetGroup = new THREE.Group();
 
- const starGeo=new THREE.BufferGeometry(),pos=[];
- for(let i=0;i<260;i++)pos.push((Math.random()-.5)*22,(Math.random()-.5)*15,-4-Math.random()*8);
- starGeo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
- scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffe8a8,size:.055})));
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      // Stagger offset in even rows
+      const offsetX = (row % 2 === 0) ? 0 : spacing / 2;
 
- function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
- addEventListener("resize",resize);
+      const flower = createFlower();
+      const stem = createStem();
 
- function animate(){
-  requestAnimationFrame(animate);
-  wreath.rotation.y+=.008;
-  renderer.render(scene,camera);
- }
- animate();
-}
+      const x = col * spacing - (cols - 1) * spacing / 2 + offsetX;
+      const y = row * spacing * 0.85;
+
+      flower.position.set(x, y, 0);
+      stem.position.set(x, y, 0);
+      bouquetGroup.add(flower);
+      bouquetGroup.add(stem);
+    }
+  }
+
+  // Scale and position bouquetGroup so it fits nicely centered
+  bouquetGroup.position.y = -spacing * rows * 0.4;
+  bouquetGroup.position.z = 0;
+  bouquet.add(bouquetGroup);
+
+  // Gentle rotation animation
+  function animate() {
+    requestAnimationFrame(animate);
+    bouquet.rotation.y += 0.007; // horizontal spin
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  // Responsive handling
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
 </script>
 </body>
 </html>
-
