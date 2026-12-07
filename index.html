@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Ryn, Would You Be My Valentine?</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      width: 100%;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #fdf8f5 0%, #f7e8ec 55%, #edf3ee 100%);
+      color: #261d22;
+      padding: 16px;
+      position: relative;
+      transition: background 1.2s ease;
+    }
+
+    .petals-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .petal {
+      position: absolute;
+      top: -40px;
+      width: 14px;
+      height: 22px;
+      border-radius: 80% 0 80% 0;
+      background: rgba(249, 214, 224, 0.78);
+      animation: fall linear infinite;
+      pointer-events: none;
+    }
+
+    .petal.white {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(226, 178, 193, 0.45);
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-40px) rotate(0deg); opacity: 0; }
+      12% { opacity: 0.9; }
+      100% { transform: translateY(105dvh) rotate(260deg); opacity: 0; }
+    }
+
+    .card {
+      position: relative;
+      z-index: 5;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(183, 110, 134, 0.22);
+      border-radius: 24px;
+      padding: 24px 20px 32px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 34px rgba(92, 58, 72, 0.12);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .photo-box {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 16px;
+      background: #fdf2f5;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      margin-bottom: 10px;
+      border: 2px dashed #e29eb3;
+      padding: 12px;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      border-radius: 12px;
+    }
+
+    .upload-label {
+      display: inline-block;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #9d3c5c;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 4px 8px;
+    }
+
+    input[type="file"] { display: none; }
+
+    h1 {
+      margin: 4px 0 8px;
+      font-size: clamp(1.35rem, 5.2vw, 1.7rem);
+      line-height: 1.25;
+      color: #3a1f2b;
+    }
+
+    p {
+      margin: 0 auto;
+      max-width: 34ch;
+      font-size: clamp(0.95rem, 4vw, 1.05rem);
+      line-height: 1.5;
+      color: #553b47;
+    }
+
+    .buttons {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      margin-top: 24px;
+      min-height: 88px;
+    }
+
+    button {
+      position: relative;
+      z-index: 20;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 26px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+      transform-origin: center;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    #yesBtn {
+      background: #c94a72;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(201, 74, 114, 0.28);
+    }
+
+    #noBtn {
+      background: #f4e6eb;
+      color: #7c354c;
+    }
+
+    #statusNote {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      min-height: 1.2em;
+      color: #9d3c5c;
+      font-weight: 600;
+    }
+
+    #celebrationScreen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 20px 16px 26px;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      pointer-events: none;
+    }
+
+    #voxelStage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .caption-box {
+      text-align: center;
+      max-width: 520px;
+      width: 100%;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin-bottom: clamp(4px, 2dvh, 18px);
+    }
+
+    .caption-box h2 {
+      margin: 0 0 6px;
+      color: #ffa4b2;
+      font-size: clamp(1.1rem, 4.6vw, 1.4rem);
+    }
+
+    .caption-box p {
+      color: #ffc2cd;
+      font-size: clamp(0.84rem, 3.9vw, 1rem);
+      max-width: 42ch;
+    }
+
+    .caption-box .highlight {
+      color: #ff477e;
+      font-weight: 700;
+    }
+
+    .caption-box .sub {
+      color: #9c8f96;
+      font-size: 0.76rem;
+      margin-top: 6px;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="petals-bg" id="petalsBg" aria-hidden="true"></div>
+
+  <div class="card" id="askCard">
+    <div class="photo-box">
+      <span id="placeholderText">Add a photo below</span>
+      <img id="previewImg" alt="Valentine photo for Ryn" />
+    </div>
+
+    <label class="upload-label" for="photoInput">Choose a picture</label>
+    <input type="file" id="photoInput" accept="image/*" />
+
+    <h1>Ryn, would you be my Valentine?</h1>
+    <p>Fashionably late, still meant it—what do you say?</p>
+
+    <div class="buttons" id="buttonsRow">
+      <button id="yesBtn" type="button">Yes</button>
+      <button id="noBtn" type="button">No</button>
+    </div>
+
+    <div id="statusNote" aria-live="polite"></div>
+  </div>
+
+  <div id="celebrationScreen">
+    <div id="voxelStage"></div>
+    <div class="caption-box">
+      <h2>Ryn, officially my Valentine!</h2>
+      <p>
+        If I had a <span class="highlight">single flower</span> for every time I think about you,
+        I could walk forever in my garden.
+      </p>
+      <div class="sub">this is what happens when I hyperfixate/get bored lmao</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const petalsBg = document.getElementById('petalsBg');
+    const photoInput = document.getElementById('photoInput');
+    const previewImg = document.getElementById('previewImg');
+    const placeholderText = document.getElementById('placeholderText');
+    const noBtn = document.getElementById('noBtn');
+    const yesBtn = document.getElementById('yesBtn');
+    const statusNote = document.getElementById('statusNote');
+    const askCard = document.getElementById('askCard');
+    const celebrationScreen = document.getElementById('celebrationScreen');
+    const stage = document.getElementById('voxelStage');
+
+    for (let i = 0; i < 14; i++) {
+      const petal = document.createElement('span');
+      petal.className = `petal${i % 2 === 0 ? ' white' : ''}`;
+      petal.style.left = `${(i * 7.3) % 100}%`;
+      petal.style.animationDuration = `${6 + (i % 5) * 1.4}s`;
+      petal.style.animationDelay = `${(i % 6) * 0.9}s`;
+      petalsBg.appendChild(petal);
+    }
+
+    let yesScale = 1;
+    let noScale = 1;
+    let noClicks = 0;
+    let accepted = false;
+
+    const noMessages = [
+      "Yes just got bigger.",
+      "Try tapping Yes instead, Ryn.",
+      "No is getting smaller...",
+      "Almost tiny! Just hit Yes."
+    ];
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      previewImg.src = URL.createObjectURL(file);
+      previewImg.style.display = 'block';
+      placeholderText.style.display = 'none';
+    });
+
+    noBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      noClicks++;
+      yesScale = Math.min(yesScale + 0.2, 2.1);
+      noScale = Math.max(noScale - 0.16, 0.25);
+
+      yesBtn.style.transform = `scale(${yesScale})`;
+      noBtn.style.transform = `scale(${noScale})`;
+      statusNote.textContent = noMessages[(noClicks - 1) % noMessages.length];
+
+      if (noScale <= 0.25) {
+        noBtn.style.opacity = '0.35';
+      }
+    });
+
+    // Fine-grain Voxel 3D Lily Bouquet
+    let scene, camera, renderer, bouquetGroup;
+    let threeInitialized = false;
+    const VOXEL = 0.085; // Much smaller cubes for crisp voxel bouquet detail
+
+    function snap(v) {
+      return Math.round(v / VOXEL) * VOXEL;
+    }
+
+    function buildVoxelBouquet() {
+      const voxels = new Map();
+
+      function putVoxel(x, y, z, hex) {
+        const sx = snap(x);
+        const sy = snap(y);
+        const sz = snap(z);
+        const key = `${sx.toFixed(3)},${sy.toFixed(3)},${sz.toFixed(3)}`;
+        voxels.set(key, { x: sx, y: sy, z: sz, color: new THREE.Color(hex) });
+      }
+
+      // 1. Bundled green stems at the bottom & inside the bouquet core
+      for (let y = -4.9; y <= 0.4; y += VOXEL) {
+        const spread = y > -1.8 ? ((y + 1.8) / 2.2) * 0.45 : 0;
+        const bundleR = 0.28 + spread;
+        for (let dx = -bundleR; dx <= bundleR; dx += VOXEL) {
+          for (let dz = -bundleR; dz <= bundleR; dz += VOXEL) {
+            const dist = Math.hypot(dx, dz);
+            if (dist <= bundleR && (y < -1.6 || dist > bundleR * 0.45)) {
+              const shade = (Math.round(dx / VOXEL) + Math.round(dz / VOXEL)) % 2 === 0
+                ? '#489c54'
+                : '#2f783b';
+              putVoxel(dx, y, dz, shade);
+            }
+          }
+        }
+      }
+
+      // 2. Dense inner foliage cushion & lanceolate lily leaves tucked between flowers
+      for (let i = 0; i < 18; i++) {
+        const yaw = (i / 18) * Math.PI * 2 + (i % 3) * 0.2;
+        const tier = i % 3;
+        const baseY = -0.35 + tier * 0.48;
+        const leafLen = 1.65 - tier * 0.2;
+        const pitch = 0.35 + tier * 0.22;
+
+        for (let d = 0.2; d <= leafLen; d += VOXEL) {
+          const u = d / leafLen;
+          const halfW = Math.sin(u * Math.PI) * 0.36;
+          const archY = baseY + Math.sin(u * Math.PI * 0.72) * (0.75 - tier * 0.12) - u * 0.2;
+          const rOut = Math.cos(pitch) * d;
+
+          for (let w = -halfW; w <= halfW; w += VOXEL) {
+            const lx = Math.cos(yaw) * rOut - Math.sin(yaw) * w;
+            const lz = Math.sin(yaw) * rOut + Math.cos(yaw) * w;
+            const col = Math.abs(w) < VOXEL ? '#62bd6e' : (u > 0.65 ? '#469e52' : '#296b34');
+            putVoxel(lx, archY, lz, col);
+          }
+        }
+      }
+
+      // 3. Pleated pastel-pink wrapping paper cone
+      for (let y = -4.05; y <= -0.35; y += VOXEL) {
+        const t = (y + 4.05) / 3.7; // 0 at bottom tie, 1 at top collar
+        const baseR = 0.36 + Math.pow(t, 0.94) * 2.25;
+        // Higher back collar than front collar like a real florist bouquet wrap
+        const circSteps = Math.max(48, Math.floor((baseR * 2 * Math.PI) / (VOXEL * 0.85)));
+
+        for (let i = 0; i < circSteps; i++) {
+          const a = (i / circSteps) * Math.PI * 2;
+          const backLift = Math.max(0, -Math.sin(a)) * 0.42;
+          if (y > -0.62 + backLift) continue;
+
+          // Crisscross woven/pleated paper texture
+          const pleat = Math.sin(a * 14 + t * 5) * 0.055;
+          const r = baseR + pleat;
+          const px = Math.cos(a) * r;
+          const pz = Math.sin(a) * r;
+
+          const checker = (i + Math.round(y / VOXEL)) % 2 === 0;
+          const paperCol = t > 0.94
+            ? '#ffe3ec'
+            : (checker ? '#f5bfd1' : '#e4a6bc');
+          putVoxel(px, y, pz, paperCol);
+        }
+      }
+
+      // 4. Deep rose ribbon wrap & bow around the neck
+      for (let y = -3.88; y <= -3.38; y += VOXEL) {
+        const t = (y + 4.05) / 3.7;
+        const r = 0.36 + Math.pow(t, 0.94) * 2.25 + 0.07;
+        const steps = 64;
+        for (let i = 0; i < steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          putVoxel(Math.cos(a) * r, y, Math.sin(a) * r, '#df3f73');
+        }
+      }
+
+      // Ribbon knot & two bow loops + tails on the front (+Z)
+      for (let dx = -0.18; dx <= 0.18; dx += VOXEL) {
+        for (let dy = -3.76; dy <= -3.48; dy += VOXEL) {
+          putVoxel(dx, dy, 0.62, '#f25c8c');
+        }
+      }
+      for (const side of [-1, 1]) {
+        // Bow loops
+        for (let u = 0; u <= 1; u += 0.06) {
+          const loopX = side * (0.18 + Math.sin(u * Math.PI) * 0.62);
+          const loopY = -3.62 + Math.sin(u * Math.PI * 2) * 0.22;
+          const loopZ = 0.60 + Math.sin(u * Math.PI) * 0.18;
+          putVoxel(loopX, loopY, loopZ, '#ea4b7e');
+          putVoxel(loopX, loopY + VOXEL, loopZ, '#ff739f');
+        }
+        // Hanging ribbon tails
+        for (let d = 0; d <= 0.85; d += VOXEL) {
+          const tailX = side * (0.14 + d * 0.42);
+          const tailY = -3.72 - d;
+          const tailZ = 0.60 + d * 0.12;
+          putVoxel(tailX, tailY, tailZ, '#df3f73');
+        }
+      }
+
+      // 5. Detailed 6-petal 3D Voxel Lilies
+      function addVoxelLily(cx, cy, cz, yaw, pitch, roll, len, baseCol, midCol, tipCol) {
+        const rotMat = new THREE.Matrix4().makeRotationFromEuler(
+          new THREE.Euler(pitch, yaw, roll, 'YXZ')
+        );
+
+        for (let p = 0; p < 6; p++) {
+          const isInner = p % 2 === 1;
+          const pAngle = (p * Math.PI) / 3 + (isInner ? 0.14 : 0);
+          const pLen = isInner ? len * 0.92 : len;
+          const stepCount = Math.max(12, Math.round(pLen / (VOXEL * 0.85)));
+
+          for (let s = 0; s <= stepCount; s++) {
+            const u = s / stepCount; // 0 = throat, 1 = pointed tip
+            const widthProfile = Math.sin(Math.pow(u, 0.68) * Math.PI) * (pLen * 0.34);
+            // Trumpet throat opening outward then graceful lily curl-back at tips
+            const radial = Math.sin(u * Math.PI * 0.64) * pLen;
+            const cupY = Math.sin(u * Math.PI * 0.82) * (pLen * 0.46)
+              - Math.pow(Math.max(0, u - 0.56), 1.85) * (pLen * 0.58);
+
+            for (let w = -widthProfile; w <= widthProfile; w += VOXEL) {
+              const midribLift = (1 - Math.abs(w) / Math.max(VOXEL, widthProfile)) * 0.06;
+              const localX = Math.cos(pAngle) * radial - Math.sin(pAngle) * w;
+              const localZ = Math.sin(pAngle) * radial + Math.cos(pAngle) * w;
+              const localY = cupY + midribLift;
+
+              const vec = new THREE.Vector3(localX, localY, localZ).applyMatrix4(rotMat);
+              let col = midCol;
+              if (u < 0.32) col = baseCol;
+              else if (u > 0.68) col = tipCol;
+
+              putVoxel(cx + vec.x, cy + vec.y, cz + vec.z, col);
+            }
+          }
+
+          // Lily stamens + golden-orange pollen anthers
+          const sAngle = pAngle + Math.PI / 6;
+          for (let st = 1; st <= 5; st++) {
+            const su = st / 5;
+            const sr = su * pLen * 0.38;
+            const sy = su * pLen * 0.38;
+            const sVec = new THREE.Vector3(
+              Math.cos(sAngle) * sr,
+              sy,
+              Math.sin(sAngle) * sr
+            ).applyMatrix4(rotMat);
+            putVoxel(cx + sVec.x, cy + sVec.y, cz + sVec.z, st === 5 ? '#f59e0b' : '#fde68a');
+          }
+        }
+      }
+
+      // 6. Unopened lily buds peeking above the top of the dome
+      function addLilyBud(cx, cy, cz, tiltX, tiltZ, colA, colB) {
+        const rotMat = new THREE.Matrix4().makeRotationFromEuler(
+          new THREE.Euler(tiltX, 0, tiltZ, 'XYZ')
+        );
+        for (let h = 0; h <= 0.72; h += VOXEL) {
+          const u = h / 0.72;
+          const r = Math.sin(Math.pow(u, 0.75) * Math.PI) * 0.22;
+          for (let dx = -r; dx <= r; dx += VOXEL) {
+            for (let dz = -r; dz <= r; dz += VOXEL) {
+              if (Math.hypot(dx, dz) <= r + 0.02) {
+                const v = new THREE.Vector3(dx, h, dz).applyMatrix4(rotMat);
+                const col = u < 0.28 ? '#4aa356' : (u > 0.65 ? colB : colA);
+                putVoxel(cx + v.x, cy + v.y, cz + v.z, col);
+              }
+            }
+          }
+        }
+      }
+
+      // Color themes matching white, blush-pink, and deep rose lilies
+      const themes = [
+        { base: '#fff7fa', mid: '#ffd6e5', tip: '#f48fb1' }, // Soft pink lily
+        { base: '#fef9c3', mid: '#ffffff', tip: '#fce7f3' }, // White lily with warm throat
+        { base: '#ffd1e0', mid: '#e84a7f', tip: '#be185d' }, // Deep rose lily
+        { base: '#fff1f5', mid: '#fbcfe8', tip: '#f472b6' }  // Pastel blush lily
+      ];
+
+      // Build a full 3D hemisphere bouquet of 14 overlapping lilies facing outward
+      const bouquetBlooms = [
+        // Crown / Top tier
+        { x: 0.0,   y: 1.72, z: 0.0,   yaw: 0.2,  pitch: 0.08, roll: 0.0,  len: 1.05, t: 0 },
+        { x: -0.78, y: 1.48, z: 0.58,  yaw: 0.7,  pitch: 0.42, roll: -0.2, len: 1.0,  t: 1 },
+        { x: 0.80,  y: 1.45, z: 0.55,  yaw: -0.7, pitch: 0.42, roll: 0.2,  len: 1.0,  t: 2 },
+        { x: 0.0,   y: 1.46, z: -0.85, yaw: 3.14, pitch: 0.44, roll: 0.0,  len: 1.0,  t: 3 },
+
+        // Middle ring (6 lilies around the dome)
+        { x: -1.42, y: 0.82, z: 0.25,  yaw: 1.35, pitch: 0.72, roll: -0.1, len: 1.02, t: 2 },
+        { x: -0.82, y: 0.78, z: 1.25,  yaw: 0.55, pitch: 0.74, roll: -0.15,len: 1.04, t: 1 },
+        { x: 0.85,  y: 0.76, z: 1.22,  yaw: -0.55,pitch: 0.74, roll: 0.15, len: 1.04, t: 0 },
+        { x: 1.42,  y: 0.80, z: 0.22,  yaw: -1.35,pitch: 0.72, roll: 0.1,  len: 1.02, t: 3 },
+        { x: -0.95, y: 0.84, z: -1.15, yaw: 2.45, pitch: 0.72, roll: 0.1,  len: 0.98, t: 0 },
+        { x: 0.95,  y: 0.84, z: -1.15, yaw: -2.45,pitch: 0.72, roll: -0.1, len: 0.98, t: 1 },
+
+        // Lower collar ring resting just above the pink wrapper
+        { x: -1.55, y: 0.12, z: 0.95,  yaw: 0.95, pitch: 0.98, roll: -0.1, len: 0.95, t: 1 },
+        { x: 0.0,   y: 0.15, z: 1.68,  yaw: 0.0,  pitch: 0.96, roll: 0.0,  len: 1.02, t: 2 },
+        { x: 1.55,  y: 0.12, z: 0.95,  yaw: -0.95,pitch: 0.98, roll: 0.1,  len: 0.95, t: 1 },
+        { x: 0.0,   y: 0.18, z: -1.65, yaw: 3.14, pitch: 0.95, roll: 0.0,  len: 0.96, t: 2 }
+      ];
+
+      bouquetBlooms.forEach((b) => {
+        const th = themes[b.t];
+        addVoxelLily(b.x, b.y, b.z, b.yaw, b.pitch, b.roll, b.len, th.base, th.mid, th.tip);
+      });
+
+      // Top lily buds like the reference bouquet
+      addLilyBud(-0.55, 1.88, -0.15, -0.08, 0.16, '#f9a8d4', '#ec4899');
+      addLilyBud(0.05,  2.02, 0.08,  0.05, -0.04, '#fbcfe8', '#f472b6');
+      addLilyBud(0.62,  1.86, -0.12, -0.06, -0.18, '#f9a8d4', '#db2777');
+
+      const list = Array.from(voxels.values());
+      const geo = new THREE.BoxGeometry(VOXEL * 0.96, VOXEL * 0.96, VOXEL * 0.96);
+      const mat = new THREE.MeshStandardMaterial({
+        roughness: 0.58,
+        metalness: 0.04
+      });
+
+      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+      const dummy = new THREE.Object3D();
+
+      list.forEach((item, idx) => {
+        dummy.position.set(item.x, item.y, item.z);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(idx, dummy.matrix);
+        mesh.setColorAt(idx, item.color);
+      });
+
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+
+      bouquetGroup = new THREE.Group();
+      bouquetGroup.add(mesh);
+      bouquetGroup.position.set(0, 1.05, 0);
+      bouquetGroup.rotation.x = 0.16;
+      scene.add(bouquetGroup);
+    }
+
+    function addStarfield() {
+      const count = 240;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 28;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 28;
+        positions[i * 3 + 2] = -6 - Math.random() * 14;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: 0xffd6e5,
+        size: 0.08,
+        transparent: true,
+        opacity: 0.75
+      });
+      scene.add(new THREE.Points(starGeo, starMat));
+    }
+
+    function updateCameraDistance() {
+      if (!camera) return;
+      const aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = aspect;
+      camera.position.z = aspect < 0.7 ? 12.6 : 9.4;
+      camera.updateProjectionMatrix();
+    }
+
+    function initThree() {
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      updateCameraDistance();
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      stage.innerHTML = '';
+      stage.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 1.15));
+
+      const keyLight = new THREE.DirectionalLight(0xfff1f6, 1.45);
+      keyLight.position.set(4, 7, 8);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xff9ebb, 0.85);
+      rimLight.position.set(-5, -3, -6);
+      scene.add(rimLight);
+
+      addStarfield();
+      buildVoxelBouquet();
+
+      window.addEventListener('resize', () => {
+        updateCameraDistance();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function tick() {
+        if (bouquetGroup) {
+          bouquetGroup.rotation.y += 0.012;
+        }
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    function acceptValentine() {
+      if (accepted) return;
+      accepted = true;
+      askCard.style.pointerEvents = 'none';
+      askCard.style.opacity = '0';
+      askCard.style.transform = 'scale(0.96)';
+      petalsBg.style.opacity = '0';
+      document.body.style.background = '#08070b';
+
+      setTimeout(() => {
+        askCard.style.display = 'none';
+        celebrationScreen.style.display = 'flex';
+        if (!threeInitialized) {
+          threeInitialized = true;
+          try {
+            initThree();
+          } catch (err) {
+            console.error('3D render error:', err);
+          }
+        }
+        requestAnimationFrame(() => {
+          celebrationScreen.style.opacity = '1';
+        });
+      }, 450);
+    }
+
+    yesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      acceptValentine();
+    });
+  </script>
+</body>
+</html>
