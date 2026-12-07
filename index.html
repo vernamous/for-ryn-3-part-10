@@ -3,97 +3,124 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voxel Bouquet</title>
+<title>Ryn, My Valentine</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}body{display:grid;place-items:center}canvas{width:100%;height:100%;image-rendering:pixelated}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070d25;font-family:Georgia,serif}#ask{height:100%;display:grid;place-items:center;padding:20px;background:linear-gradient(145deg,#fff8f3,#f6e6eb,#eaf1e8)}.card{width:min(420px,100%);padding:25px 20px;text-align:center;background:#fffffff5;border-radius:25px;box-shadow:0 15px 40px #65405025}.photo{height:190px;border:2px dashed #d99caf;border-radius:16px;display:grid;place-items:center;overflow:hidden;color:#a13e5f}.photo img{display:none;width:100%;height:100%;object-fit:cover}.upload{display:block;margin:12px;color:#a13e5f;font-weight:bold}input{display:none}h1{font-size:clamp(1.5rem,7vw,2rem);margin:15px 0 8px}.buttons{display:flex;justify-content:center;gap:16px;margin:25px}button{border:0;border-radius:30px;padding:14px 28px;font-weight:bold;font-size:16px;cursor:pointer;touch-action:manipulation;transition:.2s}#yes{background:#c84970;color:white}#no{background:#eadde3;color:#74364d}.status{height:22px;color:#a13e5f;font-weight:bold}#celebrate{display:none;position:fixed;inset:0;color:white;text-align:center;place-items:end center;padding:22px}canvas{position:absolute;inset:0;width:100%;height:100%}.caption{position:relative;max-width:600px;text-shadow:0 2px 12px #000}.caption h2{color:#ffa5b5}.caption p{color:#ffd5dc}.caption small{color:#aaa8bd}
 </style>
 </head>
 <body>
+<section id="ask">
+<div class="card">
+<div class="photo"><span id="hint">Add a picture of us</span><img id="preview"></div>
+<label class="upload">Choose a picture<input id="file" type="file" accept="image/*"></label>
+<h1>Ryn, would you be my Valentine?</h1>
+<p>Fashionably late, but still very much meant.</p>
+<div class="buttons"><button id="yes">Yes</button><button id="no">No</button></div>
+<div class="status" id="status"></div>
+</div>
+</section>
+
+<section id="celebrate">
 <canvas id="canvas"></canvas>
-<script>
-const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
-let W,H,S,ox,oy;
+<div class="caption">
+<h2>Ryn, officially my Valentine!</h2>
+<p>If I had a single flower for every time I think about you, I could walk forever in my garden.</p>
+<small>this is what happens when I hyperfixate/get bored lmao</small>
+</div>
+</section>
 
-function resize(){
-  const d=Math.min(devicePixelRatio||1,2);
-  W=innerWidth;H=innerHeight;
-  canvas.width=W*d;canvas.height=H*d;
-  ctx.setTransform(d,0,0,d,0,0);
-  S=Math.min(W,H)/34;
-  ox=W/2;oy=H/2-S*2;
-}
-addEventListener("resize",resize);resize();
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
 
-function cube(x,y,color,size=1){
-  const z=S*size;
-  ctx.fillStyle=color;
-  ctx.fillRect(ox+x*S-z/2,oy+y*S-z/2,z,z);
-  ctx.fillStyle="rgba(255,255,255,.13)";
-  ctx.fillRect(ox+x*S-z/2,oy+y*S-z/2,z,z*.18);
-  ctx.fillStyle="rgba(0,0,0,.15)";
-  ctx.fillRect(ox+x*S-z/2,oy+y*S+z*.32,z,z*.18);
-}
+const $=id=>document.getElementById(id);
+$("file").onchange=()=>{let f=$("file").files[0];if(f){$("preview").src=URL.createObjectURL(f);$("preview").style.display="block";$("hint").style.display="none"}};
 
-function flower(cx,cy,col){
-  const shades={
-    pink:["#fff0f5","#f7b6ca","#e879a2","#b83f6b"],
-    white:["#fffdf0","#ffe7ed","#f6b6c8","#d77b9c"],
-    yellow:["#fff5ad","#ffd86b","#eea72d","#bb7020"]
-  }[col];
-  const petals=[[0,-2],[-2,-1],[-2,1],[0,2],[2,1],[2,-1]];
-  petals.forEach(([x,y],i)=>{
-    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)
-      if(Math.abs(a)+Math.abs(b)<2)cube(cx+x+a*.55,cy+y+b*.55,shades[(i+a+b+6)%3]);
-  });
-  cube(cx,cy,"#ffd34d",1.15);
-  cube(cx+.35,cy-.35,"#a86b26",.45);
-}
+let yesScale=1,noScale=1,n=0;
+const messages=["Yes just got bigger.","Are you sure?","No is getting smaller.","Just tap Yes, Ryn."];
 
-function draw(){
-  ctx.clearRect(0,0,W,H);
+$("no").onclick=()=>{
+ yesScale=Math.min(yesScale+.18,2.3);
+ noScale=Math.max(noScale-.14,.25);
+ $("yes").style.transform=`scale(${yesScale})`;
+ $("no").style.transform=`scale(${noScale})`;
+ $("status").textContent=messages[Math.min(n++,3)];
+};
 
-  // stems
-  for(let i=-7;i<=7;i++){
-    ctx.strokeStyle=i%2?"#347342":"#4c9856";
-    ctx.lineWidth=S*.45;
-    ctx.beginPath();
-    ctx.moveTo(ox,oy+S*13);
-    ctx.lineTo(ox+i*S*.55,oy+S*(i%3-3));
-    ctx.stroke();
+$("yes").onclick=()=>{
+ $("ask").style.display="none";
+ $("celebrate").style.display="grid";
+ start();
+};
+
+function start(){
+ const scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x070d25);
+
+ const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
+ camera.position.set(0,0,11);
+
+ const renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.setSize(innerWidth,innerHeight);
+ $("canvas").replaceWith(renderer.domElement);
+ renderer.domElement.style.position="absolute";
+ renderer.domElement.style.inset="0";
+
+ scene.add(new THREE.AmbientLight(0xffffff,1.5));
+ const light=new THREE.DirectionalLight(0xffe9d0,2);
+ light.position.set(3,5,8);scene.add(light);
+
+ const wreath=new THREE.Group();
+ scene.add(wreath);
+
+ const petalGeo=new THREE.SphereGeometry(1,12,8);
+ const centerGeo=new THREE.SphereGeometry(.23,12,8);
+ const stemMat=new THREE.MeshStandardMaterial({color:0x4d9859});
+ const colors=[0xffd8e1,0xfff3d2,0xffc7d5];
+
+ function flower(angle){
+  const g=new THREE.Group(),r=3.25;
+  g.position.set(Math.cos(angle)*r,Math.sin(angle)*r,0);
+  g.rotation.z=angle+Math.PI/2;
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*2/5;
+   const m=new THREE.MeshStandardMaterial({color:colors[(i+Math.round(angle*4))%3]});
+   const p=new THREE.Mesh(petalGeo,m);
+   p.scale.set(.38,.68,.16);
+   p.position.set(Math.cos(a)*.48,Math.sin(a)*.48,.05);
+   p.rotation.z=a;
+   g.add(p);
   }
+  const c=new THREE.Mesh(centerGeo,new THREE.MeshStandardMaterial({color:0xf2bb45}));
+  c.position.z=.22;g.add(c);wreath.add(g);
 
-  // leaves
-  for(let i=0;i<22;i++){
-    const a=i/22*Math.PI*2;
-    const x=Math.cos(a)*7,y=Math.sin(a)*3+5;
-    cube(x,y,i%2?"#3b8548":"#63a95d",1.4);
-    cube(x*.82,y-.75,i%2?"#286238":"#4b914e",.8);
-  }
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,2.7,8),stemMat);
+  stem.position.set(Math.cos(angle)*1.9,Math.sin(angle)*1.9,0);
+  stem.rotation.z=angle-Math.PI/2;
+  wreath.add(stem);
+ }
 
-  // tightly overlapping flowers
-  const blooms=[
-    [-6,-5,"pink"],[-3,-7,"white"],[0,-8,"pink"],[3,-7,"white"],[6,-5,"pink"],
-    [-7,-2,"white"],[-4,-3,"pink"],[-1,-3,"white"],[2,-3,"pink"],[5,-2,"white"],[7,0,"pink"],
-    [-6,1,"pink"],[-3,0,"white"],[0,1,"pink"],[3,0,"white"],[6,2,"pink"],
-    [-4,4,"white"],[-1,4,"pink"],[2,4,"white"],[5,4,"pink"]
-  ];
-  blooms.forEach(b=>flower(b[0],b[1],b[2]));
+ for(let i=0;i<24;i++)flower(i*Math.PI*2/24);
 
-  // wrapper
-  for(let y=7;y<=14;y++){
-    const width=2.5+(y-7)*.72;
-    for(let x=-width;x<=width;x++)
-      cube(x,y,(x+y)%2?"#f4b9ce":"#ffd9e4",.95);
-  }
+ const base=new THREE.Mesh(new THREE.ConeGeometry(.65,.8,3),new THREE.MeshStandardMaterial({color:0x4d9859}));
+ base.position.set(0,-3.35,0);base.rotation.z=Math.PI;wreath.add(base);
 
-  // ribbon
-  for(let x=-7;x<=7;x++)cube(x,9,"#d93670",.9);
-  for(let x=-3;x<=3;x++)cube(x,10,"#ef5687",.9);
-  cube(-4,10,"#ed4c80",1.2);cube(4,10,"#ed4c80",1.2);
+ const starGeo=new THREE.BufferGeometry(),pos=[];
+ for(let i=0;i<260;i++)pos.push((Math.random()-.5)*22,(Math.random()-.5)*15,-4-Math.random()*8);
+ starGeo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+ scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffe8a8,size:.055})));
 
-  requestAnimationFrame(draw);
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+ addEventListener("resize",resize);
+
+ function animate(){
+  requestAnimationFrame(animate);
+  wreath.rotation.y+=.008;
+  renderer.render(scene,camera);
+ }
+ animate();
 }
-draw();
 </script>
 </body>
 </html>
+
