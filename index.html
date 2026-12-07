@@ -1,50 +1,99 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Valentine for Ryn</title>
+<title>Voxel Bouquet</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#fff7f2,#f6e4ea,#e8f0e7);font-family:Arial,sans-serif;color:#432b36;display:grid;place-items:center;padding:18px;overflow:hidden}.card{width:min(420px,100%);padding:24px 20px;text-align:center;background:#fffffff5;border-radius:24px;box-shadow:0 12px 35px #70405225}.photo{height:210px;border:2px dashed #d895aa;border-radius:16px;display:grid;place-items:center;overflow:hidden;color:#a04765}.photo img{display:none;width:100%;height:100%;object-fit:cover}.upload{display:block;margin:12px;color:#a04765;font-weight:bold;cursor:pointer}input{display:none}h1{font-size:clamp(1.5rem,7vw,2rem);margin:14px 0 8px}p{line-height:1.5}.buttons{display:flex;justify-content:center;gap:16px;margin:24px 0}button{border:0;border-radius:40px;padding:14px 28px;font-size:16px;font-weight:bold;cursor:pointer;touch-action:manipulation;transition:.2s}#yes{background:#c94b73;color:white}#no{background:#e9dce2;color:#71364d}.status{height:24px;color:#a04765;font-weight:bold}#celebrate{display:none;position:fixed;inset:0;background:#070d25;color:white;text-align:center;place-items:end center;padding:22px;z-index:5}canvas{position:absolute;inset:0;width:100%;height:100%}.caption{position:relative;max-width:600px;text-shadow:0 2px 12px #000}.caption h2{color:#ff9daf}.caption p{color:#ffd4dc}.caption small{color:#aaa7bd}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}body{display:grid;place-items:center}canvas{width:100%;height:100%;image-rendering:pixelated}
 </style>
 </head>
 <body>
-<main class="card" id="ask">
-<div class="photo"><span id="hint">Add a picture of us</span><img id="photo"></div>
-<label class="upload">Choose a picture<input id="file" type="file" accept="image/*"></label>
-<h1>Ryn, would you be my Valentine?</h1>
-<p>Fashionably late, but I still meant it.</p>
-<div class="buttons"><button id="yes">Yes</button><button id="no">No</button></div>
-<div class="status" id="status"></div>
-</main>
-
-<main id="celebrate"><canvas id="canvas"></canvas><div class="caption">
-<h2>Ryn, officially my Valentine!</h2>
-<p>If I had a single flower for every time I think about you, I could walk forever in my garden.</p>
-<small>this is what happens when I hyperfixate/get bored lmao</small>
-</div></main>
-
+<canvas id="canvas"></canvas>
 <script>
-const $=id=>document.getElementById(id),file=$('file'),photo=$('photo');
-file.onchange=()=>{let f=file.files[0];if(f){photo.src=URL.createObjectURL(f);photo.style.display='block';$('hint').style.display='none'}};
-let ys=1,ns=1,count=0,msg=['Yes is getting bigger.','Are you sure?','No is getting tiny.','Just choose Yes, Ryn.'];
-$('no').onclick=()=>{ys=Math.min(ys+.2,2.4);ns=Math.max(ns-.15,.25);$('yes').style.transform=`scale(${ys})`;$('no').style.transform=`scale(${ns})`;$('status').textContent=msg[Math.min(count++,3)]};
-$('yes').onclick=()=>{$('ask').style.display='none';$('celebrate').style.display='grid';animate()};
-function animate(){
-let c=$('canvas'),x=c.getContext('2d'),angle=0;
-function resize(){let d=devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d;x.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',resize);resize();
-function frame(){
-let w=innerWidth,h=innerHeight;x.clearRect(0,0,w,h);
-x.fillStyle='#fff0bd';for(let i=0;i<140;i++){x.beginPath();x.arc((i*97)%w,(i*53)%h,1.3,0,7);x.fill()}
-x.save();x.translate(w/2,h*.42);x.rotate(angle);let s=Math.min(w,h)/520;x.scale(s,s);
-x.strokeStyle='#4f8c58';x.lineWidth=6;
-for(let i=0;i<18;i++){let a=i*Math.PI*2/18;x.beginPath();x.moveTo(0,155);x.lineTo(Math.cos(a)*105,Math.sin(a)*75);x.stroke()}
-for(let i=0;i<18;i++){let a=i*Math.PI*2/18,px=Math.cos(a)*105,pz=Math.sin(a)*75;
-for(let j=0;j<6;j++){x.fillStyle=i%3?'#ffd0df':'#fff4cf';x.beginPath();x.ellipse(px,pz,19,45,j*Math.PI/3,0,7);x.fill()}
-x.fillStyle='#e6ac3b';x.beginPath();x.arc(px,pz,12,0,7);x.fill()}
-x.restore();angle+=.006;requestAnimationFrame(frame)}frame()
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
+let W,H,S,ox,oy;
+
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;
+  canvas.width=W*d;canvas.height=H*d;
+  ctx.setTransform(d,0,0,d,0,0);
+  S=Math.min(W,H)/34;
+  ox=W/2;oy=H/2-S*2;
 }
+addEventListener("resize",resize);resize();
+
+function cube(x,y,color,size=1){
+  const z=S*size;
+  ctx.fillStyle=color;
+  ctx.fillRect(ox+x*S-z/2,oy+y*S-z/2,z,z);
+  ctx.fillStyle="rgba(255,255,255,.13)";
+  ctx.fillRect(ox+x*S-z/2,oy+y*S-z/2,z,z*.18);
+  ctx.fillStyle="rgba(0,0,0,.15)";
+  ctx.fillRect(ox+x*S-z/2,oy+y*S+z*.32,z,z*.18);
+}
+
+function flower(cx,cy,col){
+  const shades={
+    pink:["#fff0f5","#f7b6ca","#e879a2","#b83f6b"],
+    white:["#fffdf0","#ffe7ed","#f6b6c8","#d77b9c"],
+    yellow:["#fff5ad","#ffd86b","#eea72d","#bb7020"]
+  }[col];
+  const petals=[[0,-2],[-2,-1],[-2,1],[0,2],[2,1],[2,-1]];
+  petals.forEach(([x,y],i)=>{
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)
+      if(Math.abs(a)+Math.abs(b)<2)cube(cx+x+a*.55,cy+y+b*.55,shades[(i+a+b+6)%3]);
+  });
+  cube(cx,cy,"#ffd34d",1.15);
+  cube(cx+.35,cy-.35,"#a86b26",.45);
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // stems
+  for(let i=-7;i<=7;i++){
+    ctx.strokeStyle=i%2?"#347342":"#4c9856";
+    ctx.lineWidth=S*.45;
+    ctx.beginPath();
+    ctx.moveTo(ox,oy+S*13);
+    ctx.lineTo(ox+i*S*.55,oy+S*(i%3-3));
+    ctx.stroke();
+  }
+
+  // leaves
+  for(let i=0;i<22;i++){
+    const a=i/22*Math.PI*2;
+    const x=Math.cos(a)*7,y=Math.sin(a)*3+5;
+    cube(x,y,i%2?"#3b8548":"#63a95d",1.4);
+    cube(x*.82,y-.75,i%2?"#286238":"#4b914e",.8);
+  }
+
+  // tightly overlapping flowers
+  const blooms=[
+    [-6,-5,"pink"],[-3,-7,"white"],[0,-8,"pink"],[3,-7,"white"],[6,-5,"pink"],
+    [-7,-2,"white"],[-4,-3,"pink"],[-1,-3,"white"],[2,-3,"pink"],[5,-2,"white"],[7,0,"pink"],
+    [-6,1,"pink"],[-3,0,"white"],[0,1,"pink"],[3,0,"white"],[6,2,"pink"],
+    [-4,4,"white"],[-1,4,"pink"],[2,4,"white"],[5,4,"pink"]
+  ];
+  blooms.forEach(b=>flower(b[0],b[1],b[2]));
+
+  // wrapper
+  for(let y=7;y<=14;y++){
+    const width=2.5+(y-7)*.72;
+    for(let x=-width;x<=width;x++)
+      cube(x,y,(x+y)%2?"#f4b9ce":"#ffd9e4",.95);
+  }
+
+  // ribbon
+  for(let x=-7;x<=7;x++)cube(x,9,"#d93670",.9);
+  for(let x=-3;x<=3;x++)cube(x,10,"#ef5687",.9);
+  cube(-4,10,"#ed4c80",1.2);cube(4,10,"#ed4c80",1.2);
+
+  requestAnimationFrame(draw);
+}
+draw();
 </script>
 </body>
 </html>
